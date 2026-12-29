@@ -66,7 +66,7 @@ portal, Medynex), with no purple gradients, no glassmorphism, no emoji icons.
 
 ```bash
 cd backend
-cp .env.example .env        # set DATABASE_URL (Postgres) and JWT_SECRET
+# create a .env file with DATABASE_URL (Postgres) and JWT_SECRET
 npm install
 npm run db:push             # apply schema (Prisma)
 npm run db:seed             # fictional seed data
@@ -82,7 +82,7 @@ through the Neon HTTP driver when a direct TCP connection is unavailable.
 
 ```bash
 cd frontend
-cp .env.local.example .env.local   # NEXT_PUBLIC_API_URL=http://localhost:4000/api
+# create .env.local with NEXT_PUBLIC_API_URL=http://localhost:4000/api
 npm install
 npm run dev                        # http://localhost:3000
 ```
