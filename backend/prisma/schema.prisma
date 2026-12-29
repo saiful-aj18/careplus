@@ -1,0 +1,136 @@
+// Prisma schema for CarePlus — diagnostic centre (Borno Code task)
+// All patient/doctor data is FICTIONAL. Bangladeshi names used as placeholders.
+
+generator client {
+  provider   = "prisma-client-js"
+  engineType = "client"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  PATIENT
+  DOCTOR
+  RECEPTIONIST
+  LAB_TECH
+  ADMIN
+}
+
+enum AppointmentStatus {
+  BOOKED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum TestStatus {
+  ORDERED
+  SAMPLE_COLLECTED
+  PROCESSING
+  READY
+  DELIVERED
+}
+
+enum PaymentStatus {
+  UNPAID
+  PARTIAL
+  PAID
+}
+
+model User {
+  id           String        @id @default(uuid())
+  name         String
+  email        String        @unique
+  phone        String
+  password     String
+  role         Role
+  branchId     String?
+  branch       Branch?       @relation(fields: [branchId], references: [id])
+  doctor       Doctor?
+  appointments Appointment[] @relation("PatientAppointments")
+  testOrders   TestOrder[]   @relation("PatientTests")
+  auditLogs    AuditLog[]
+  createdAt    DateTime      @default(now())
+}
+
+model Branch {
+  id      String   @id @default(uuid())
+  name    String
+  address String
+  doctors Doctor[]
+  users   User[]
+}
+
+model Doctor {
+  id              String           @id @default(uuid())
+  userId          String           @unique
+  user            User             @relation(fields: [userId], references: [id])
+  branchId        String
+  branch          Branch           @relation(fields: [branchId], references: [id])
+  specialization  String
+  consultationFee Int
+  schedules       DoctorSchedule[]
+  appointments    Appointment[]
+}
+
+model DoctorSchedule {
+  id          String @id @default(uuid())
+  doctorId    String
+  doctor      Doctor @relation(fields: [doctorId], references: [id])
+  weekday     Int // 0 = Sunday
+  startTime   String // "10:00"
+  endTime     String // "14:00"
+  slotMinutes Int    @default(15)
+}
+
+model Appointment {
+  id            String            @id @default(uuid())
+  patientId     String
+  patient       User              @relation("PatientAppointments", fields: [patientId], references: [id])
+  doctorId      String
+  doctor        Doctor            @relation(fields: [doctorId], references: [id])
+  date          DateTime          @db.Date
+  slotTime      String // "10:15"
+  serialNo      Int // serial for that doctor on that day
+  status        AppointmentStatus @default(BOOKED)
+  paymentStatus PaymentStatus     @default(UNPAID)
+  paidAmount    Int               @default(0)
+  createdAt     DateTime          @default(now())
+
+  @@unique([doctorId, date, slotTime]) // <- double booking impossible at DB level
+  @@index([doctorId, date])
+  @@index([patientId])
+}
+
+model TestOrder {
+  id            String        @id @default(uuid())
+  patientId     String
+  patient       User          @relation("PatientTests", fields: [patientId], references: [id])
+  testName      String
+  price         Int
+  status        TestStatus    @default(ORDERED)
+  resultSummary String?
+  paymentStatus PaymentStatus @default(UNPAID)
+  paidAmount    Int           @default(0)
+  createdAt     DateTime      @default(now())
+
+  @@index([patientId])
+  @@index([status])
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  actorId   String
+  actor     User     @relation(fields: [actorId], references: [id])
+  action    String // e.g. "APPOINTMENT_STATUS_CHANGED"
+  entity    String // e.g. "Appointment"
+  entityId  String
+  oldValue  String?
+  newValue  String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
